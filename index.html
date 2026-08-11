@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AURA Studio | 3D & App Design Workspace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+  <!-- CDNs for Three.js, OrbitControls, JSZip, and Lucide Icons -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body class="bg-midnight text-slate-100 font-sans antialiased overflow-hidden h-screen flex flex-col select-none">
+
+  <!-- TOP HEADER NAVBAR -->
+  <header class="h-14 border-b border-border-color bg-surface flex items-center justify-between px-4 z-30">
+    <div class="flex items-center gap-3">
+      <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center font-bold text-lg text-white shadow-lg shadow-primary/20">
+        A
+      </div>
+      <div>
+        <h1 class="text-sm font-bold tracking-tight text-white flex items-center gap-2">
+          AURA STUDIO <span class="text-xs px-2 py-0.5 rounded bg-surface-2 text-accent border border-border-color font-mono">v2.5 PRO</span>
+        </h1>
+      </div>
+    </div>
+
+    <!-- MODE SWITCH TABS -->
+    <div class="flex items-center bg-surface-2 p-1 rounded-lg border border-border-color gap-1">
+      <button id="mode-2d-btn" class="mode-tab active" title="2D App & Web Layout Mode">
+        <i data-lucide="layout-grid" class="w-4 h-4"></i>
+        <span>2D Layouts</span>
+      </button>
+      <button id="mode-3d-btn" class="mode-tab" title="3D Scene & Material Studio">
+        <i data-lucide="box" class="w-4 h-4"></i>
+        <span>3D Scene</span>
+      </button>
+      <button id="mode-sketch-btn" class="mode-tab" title="Smart Sketch & Auto-Clean Canvas">
+        <i data-lucide="pen-tool" class="w-4 h-4"></i>
+        <span>Smart Sketch</span>
+      </button>
+    </div>
+
+    <!-- ACTION BUTTONS (UNDO / REDO / AUTO ALIGN / EXPORT) -->
+    <div class="flex items-center gap-2">
+      <div class="flex items-center bg-surface-2 rounded-lg border border-border-color">
+        <button id="btn-undo" class="icon-btn" title="Undo (Ctrl+Z)" disabled>
+          <i data-lucide="undo-2" class="w-4 h-4"></i>
+        </button>
+        <button id="btn-redo" class="icon-btn" title="Redo (Ctrl+Y)" disabled>
+          <i data-lucide="redo-2" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <button id="btn-auto-align" class="btn btn-secondary flex items-center gap-1.5" title="Fix & Auto-Align Disaligned Shapes/Layouts in 1 Click">
+        <i data-lucide="wand-2" class="w-4 h-4 text-accent"></i>
+        <span>1-Click Auto Align</span>
+      </button>
+
+      <button id="btn-export-modal" class="btn btn-primary flex items-center gap-1.5">
+        <i data-lucide="code-2" class="w-4 h-4"></i>
+        <span>Export Code</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE CONTAINER -->
+  <div class="flex-1 flex overflow-hidden relative">
+
+    <!-- LEFT TOOLBAR / LAYER PANEL -->
+    <aside class="w-64 border-r border-border-color bg-surface flex flex-col z-20 shrink-0">
+      
+      <!-- ADD OBJECT TOOLBAR -->
+      <div class="p-3 border-b border-border-color">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Add Elements</div>
+        
+        <!-- 2D UI CONTROLS (VISIBLE IN 2D / SKETCH MODE) -->
+        <div id="controls-2d-group" class="grid grid-cols-2 gap-2">
+          <button class="add-elem-btn" data-type="artboard-mobile">
+            <i data-lucide="smartphone" class="w-4 h-4 text-accent"></i> Mobile Screen
+          </button>
+          <button class="add-elem-btn" data-type="artboard-desktop">
+            <i data-lucide="monitor" class="w-4 h-4 text-accent"></i> Web Canvas
+          </button>
+          <button class="add-elem-btn" data-type="button">
+            <i data-lucide="mouse-pointer-click" class="w-4 h-4 text-primary"></i> Button
+          </button>
+          <button class="add-elem-btn" data-type="card">
+            <i data-lucide="square" class="w-4 h-4 text-primary"></i> Card Container
+          </button>
+          <button class="add-elem-btn" data-type="input">
+            <i data-lucide="text-cursor" class="w-4 h-4 text-primary"></i> Text Input
+          </button>
+          <button class="add-elem-btn" data-type="heading">
+            <i data-lucide="heading" class="w-4 h-4 text-primary"></i> Heading Text
+          </button>
+          <button class="add-elem-btn" data-type="image">
+            <i data-lucide="image" class="w-4 h-4 text-primary"></i> Image Box
+          </button>
+          <button class="add-elem-btn" data-type="navbar">
+            <i data-lucide="panel-top" class="w-4 h-4 text-primary"></i> Navbar Component
+          </button>
+        </div>
+
+        <!-- 3D SHAPE CONTROLS (VISIBLE IN 3D MODE) -->
+        <div id="controls-3d-group" class="grid grid-cols-2 gap-2 hidden">
+          <button class="add-3d-btn" data-shape="cube">
+            <i data-lucide="box" class="w-4 h-4 text-accent"></i> 3D Cube
+          </button>
+          <button class="add-3d-btn" data-shape="sphere">
+            <i data-lucide="circle" class="w-4 h-4 text-accent"></i> 3D Sphere
+          </button>
+          <button class="add-3d-btn" data-shape="cylinder">
+            <i data-lucide="cylinder" class="w-4 h-4 text-accent"></i> Cylinder
+          </button>
+          <button class="add-3d-btn" data-shape="torus">
+            <i data-lucide="disc" class="w-4 h-4 text-accent"></i> Torus Donut
+          </button>
+          <button class="add-3d-btn" data-shape="plane">
+            <i data-lucide="layers" class="w-4 h-4 text-accent"></i> 3D Floor/Plane
+          </button>
+          <button class="add-3d-btn" data-shape="light">
+            <i data-lucide="sun" class="w-4 h-4 text-warning"></i> Point Light
+          </button>
+        </div>
+      </div>
+
+      <!-- SKETCH TOOLBAR MODES (WHEN IN SKETCH MODE) -->
+      <div id="sketch-tools-bar" class="p-3 border-b border-border-color bg-surface-2 hidden">
+        <div class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">Smart Sketch Tool</div>
+        <div class="flex items-center gap-2 mb-2">
+          <button id="sketch-pencil-btn" class="tool-chip active">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i> Draw & Auto-Fix
+          </button>
+          <button id="sketch-clear-btn" class="tool-chip text-danger">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Clear
+          </button>
+        </div>
+        <p class="text-xs text-slate-400 leading-relaxed">
+          Draw any rough shape or disaligned circle. Releasing mouse will auto-recognize & smooth into geometric vectors!
+        </p>
+      </div>
+
+      <!-- SCENE LAYERS TREE -->
+      <div class="flex-1 flex flex-col overflow-hidden">
+        <div class="p-3 border-b border-border-color flex justify-between items-center">
+          <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Layers Hierarchy</span>
+          <span id="layer-count" class="text-xs px-1.5 py-0.5 rounded bg-surface-2 text-slate-400">0</span>
+        </div>
+        <div id="layer-tree" class="flex-1 overflow-y-auto p-2 space-y-1 text-xs">
+          <!-- Layer items injected dynamically -->
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER INTERACTIVE VIEWPORT STAGE -->
+    <main class="flex-1 relative bg-midnight overflow-hidden flex items-center justify-center">
+      
+      <!-- GRID BACKGROUND OVERLAY -->
+      <div class="absolute inset-0 studio-grid pointer-events-none opacity-40"></div>
+
+      <!-- 2D UI & APP LAYOUT STAGE -->
+      <div id="viewport-2d" class="absolute inset-0 flex items-center justify-center p-8 overflow-auto">
+        <div id="layout-canvas" class="relative bg-surface rounded-xl border border-border-color shadow-2xl min-w-[375px] min-h-[667px] transition-all duration-200">
+          <!-- Artboard Header Bar -->
+          <div class="h-8 border-b border-border-color bg-surface-2 rounded-t-xl flex items-center justify-between px-3 text-xs text-slate-400 font-mono">
+            <span id="canvas-title">iPhone 14 Layout (375x667)</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-2.5 h-2.5 rounded-full bg-red-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-yellow-500/80"></span>
+              <span class="w-2.5 h-2.5 rounded-full bg-green-500/80"></span>
+            </div>
+          </div>
+
+          <!-- Interactive Canvas Dropzone -->
+          <div id="canvas-dropzone" class="relative w-full h-[635px] overflow-hidden p-4">
+            <!-- Dynamic 2D UI Components Render Here -->
+          </div>
+        </div>
+      </div>
+
+      <!-- 3D THREE.JS VIEWPORT STAGE -->
+      <div id="viewport-3d" class="absolute inset-0 hidden">
+        <div id="three-container" class="w-full h-full"></div>
+        <div class="absolute bottom-4 left-4 bg-surface/90 backdrop-blur-md p-3 rounded-lg border border-border-color text-xs space-y-1">
+          <div class="font-semibold text-slate-200">3D Viewport Navigation</div>
+          <div class="text-slate-400">Left Click + Drag: Rotate Camera</div>
+          <div class="text-slate-400">Right Click + Drag: Pan View</div>
+          <div class="text-slate-400">Scroll Wheel: Zoom In/Out</div>
+        </div>
+      </div>
+
+      <!-- SMART SKETCH CANVAS STAGE -->
+      <div id="viewport-sketch" class="absolute inset-0 hidden flex items-center justify-center">
+        <canvas id="sketch-canvas" class="bg-surface/80 rounded-xl border border-border-color cursor-crosshair shadow-2xl"></canvas>
+      </div>
+
+    </main>
+
+    <!-- RIGHT INSPECTOR & PROPERTY PANEL -->
+    <aside class="w-72 border-l border-border-color bg-surface flex flex-col z-20 shrink-0">
+      <div class="p-3 border-b border-border-color flex justify-between items-center">
+        <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Inspector Properties</span>
+        <span id="selected-type-badge" class="text-[10px] uppercase font-mono px-2 py-0.5 rounded bg-primary/20 text-accent font-semibold">None</span>
+      </div>
+
+      <div id="inspector-content" class="flex-1 overflow-y-auto p-4 space-y-5 text-xs">
+        
+        <!-- EMPTY STATE WHEN NOTHING IS SELECTED -->
+        <div id="inspector-empty" class="text-center py-12 text-slate-500">
+          <i data-lucide="mouse-pointer-click" class="w-8 h-8 mx-auto mb-2 opacity-50"></i>
+          <p>Select any object on canvas or add a new element to modify properties manually.</p>
+        </div>
+
+        <!-- ACTIVE INSPECTOR FORM -->
+        <div id="inspector-form" class="space-y-4 hidden">
+
+          <!-- TEXT / CONTENT SECTION -->
+          <div id="group-content" class="space-y-2">
+            <label class="input-label">Content / Label Text</label>
+            <input type="text" id="prop-text" class="input-field" placeholder="Enter text content..." />
+          </div>
+
+          <!-- POSITIONS & DIMENSIONS -->
+          <div class="space-y-2">
+            <label class="input-label">Transform & Bounds</label>
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <span class="text-[10px] text-slate-400">X Position</span>
+                <input type="number" id="prop-x" class="input-field" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400">Y Position</span>
+                <input type="number" id="prop-y" class="input-field" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400">Width (px)</span>
+                <input type="number" id="prop-w" class="input-field" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400">Height (px)</span>
+                <input type="number" id="prop-h" class="input-field" />
+              </div>
+            </div>
+          </div>
+
+          <!-- 3D SPECIFIC TRANSFORMS (Z POS, ROTATION) -->
+          <div id="group-3d-transform" class="space-y-2 hidden">
+            <label class="input-label">3D Position & Rotation</label>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <span class="text-[10px] text-slate-400">Z Pos</span>
+                <input type="number" step="0.1" id="prop-z" class="input-field" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400">Rot X</span>
+                <input type="number" step="0.1" id="prop-rot-x" class="input-field" />
+              </div>
+              <div>
+                <span class="text-[10px] text-slate-400">Rot Y</span>
+                <input type="number" step="0.1" id="prop-rot-y" class="input-field" />
+              </div>
+            </div>
+          </div>
+
+          <!-- STYLING & COLORS -->
+          <div class="space-y-3 pt-2 border-t border-border-color">
+            <label class="input-label">Appearance & Materials</label>
+
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Background / Fill Color</span>
+              <input type="color" id="prop-bg-color" class="w-8 h-8 rounded border border-border-color bg-transparent cursor-pointer" />
+            </div>
+
+            <div class="flex items-center justify-between">
+              <span class="text-slate-300">Text / Stroke Color</span>
+              <input type="color" id="prop-text-color" class="w-8 h-8 rounded border border-border-color bg-transparent cursor-pointer" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">Border Radius</span>
+                <span id="prop-radius-val" class="text-slate-400 font-mono">8px</span>
+              </div>
+              <input type="range" id="prop-radius" min="0" max="40" value="8" class="w-full accent-primary" />
+            </div>
+
+            <div>
+              <div class="flex justify-between mb-1">
+                <span class="text-slate-300">Padding</span>
+                <span id="prop-padding-val" class="text-slate-400 font-mono">12px</span>
+              </div>
+              <input type="range" id="prop-padding" min="0" max="48" value="12" class="w-full accent-primary" />
+            </div>
+          </div>
+
+          <!-- ACTIONS -->
+          <div class="pt-3 border-t border-border-color flex gap-2">
+            <button id="btn-duplicate-elem" class="btn btn-secondary flex-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Duplicate
+            </button>
+            <button id="btn-delete-elem" class="btn border border-red-500/30 text-red-400 hover:bg-red-500/10 flex-1">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Delete
+            </button>
+          </div>
+
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <!-- EXPORT CODE MODAL DIALOG -->
+  <div id="export-modal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center hidden">
+    <div class="bg-surface border border-border-color rounded-2xl w-full max-w-4xl h-[80vh] flex flex-col overflow-hidden shadow-2xl">
+      
+      <!-- MODAL HEADER -->
+      <div class="h-14 border-b border-border-color px-6 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <i data-lucide="code-2" class="w-5 h-5 text-accent"></i>
+          <h2 class="text-base font-bold text-white">Export Code & Multi-File Generator</h2>
+        </div>
+        <button id="btn-close-modal" class="text-slate-400 hover:text-white">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <!-- TAB SELECTION (HTML/CSS/JS vs ANGULAR MULTI-FILE) -->
+      <div class="bg-surface-2 border-b border-border-color px-6 flex items-center justify-between">
+        <div class="flex items-center gap-2 py-2">
+          <button id="tab-export-html" class="code-tab active">
+            <i data-lucide="file-code" class="w-4 h-4 text-orange-400"></i> HTML + CSS + JS Package
+          </button>
+          <button id="tab-export-angular" class="code-tab">
+            <i data-lucide="component" class="w-4 h-4 text-red-500"></i> Angular Component (Multi-File)
+          </button>
+        </div>
+        <button id="btn-download-zip" class="btn btn-primary text-xs flex items-center gap-1.5 py-1.5">
+          <i data-lucide="download" class="w-4 h-4"></i> Download Zip Bundle
+        </button>
+      </div>
+
+      <!-- CODE DISPLAY BODY -->
+      <div class="flex-1 flex overflow-hidden">
+        
+        <!-- SIDE FILE SELECTOR TREE (FOR MULTI FILE VIEW) -->
+        <div id="export-file-list" class="w-56 border-r border-border-color bg-surface p-3 space-y-1 font-mono text-xs">
+          <!-- Dynamically populated files -->
+        </div>
+
+        <!-- CODE EDITOR PREVIEW -->
+        <div class="flex-1 bg-[#090D16] flex flex-col overflow-hidden">
+          <div class="h-9 border-b border-border-color bg-surface/50 px-4 flex items-center justify-between text-xs font-mono text-slate-400">
+            <span id="active-file-title">index.html</span>
+            <button id="btn-copy-code" class="text-xs text-accent hover:underline flex items-center gap-1">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i> Copy Code
+            </button>
+          </div>
+          <pre class="flex-1 p-4 overflow-auto font-mono text-xs text-slate-300 leading-relaxed"><code id="code-preview-content"></code></pre>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- SCRIPT IMPORTS -->
+  <script src="sketcher.js"></script>
+  <script src="engine2d.js"></script>
+  <script src="engine3d.js"></script>
+  <script src="exporter.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
